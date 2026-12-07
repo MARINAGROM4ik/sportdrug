@@ -40,16 +40,16 @@
   }
   function makeView(kind,inputId,pickerId) {
     const input=byId(inputId),picker=byId(pickerId),root=byId(kind+'Places'),sportRoot=byId(kind+'Sports');
+    picker.hidden=true;
     const chosen=new Map();
     let current=null,rows=[],pending=false,loadError=false,epoch=0,limit=60,placeLimit=40;
     const hint=el('small','','place-status');hint.setAttribute('role','status');
     const cityTools=el('div','','catalog-actions');
-    const moreCity=button('Показать ещё города',()=>{limit+=100; options();});
     const addCity=button('Использовать свой населённый пункт',()=>{
       const name=input.value.trim().slice(0,120); if(!name)return;
       const matches=cities.filter(c=>norm(c[1])===norm(name)||norm(cityLabel(c))===norm(name));
       if(matches.length===1){choose(matches[0]);return;}
-      if(matches.length>1){hint.textContent='Выбери регион в списке. Для нового места введи также район или регион.';picker.focus();return;}
+      if(matches.length>1){hint.textContent='Выбери регион в подсказках под полем города.';input.focus();return;}
       const key='local:'+norm(name);let local=saved.cities.find(c=>c[0]===key);
       if(!local){local=[key,name,'','',0];saved.cities.push(local);cities.push(local);}
       const stored=save();choose(local);views.forEach(v=>v.options());
@@ -61,7 +61,7 @@
     input.setAttribute('list',suggestions.id);
     input.after(suggestions);
     const retryCity=button('Повторить загрузку городов',()=>loadCities());
-    cityTools.append(moreCity,addCity,retryCity);picker.after(cityTools,hint);
+    cityTools.append(addCity,retryCity);picker.after(cityTools,hint);
     root.className='box';root.append(el('strong','Места занятий'));
     const search=el('input');search.type='search';search.placeholder='Название или адрес площадки';search.setAttribute('aria-label','Поиск площадки');search.className='catalog-input';
     const tools=el('div','','catalog-actions');
@@ -99,9 +99,9 @@
       picker.replaceChildren(new Option(matches.length?'Выбери город и регион':'Нет совпадений',''));
       first.forEach(c=>picker.add(new Option(cityLabel(c),c[0])));
       picker.value=current?.[0] || '';
-      moreCity.hidden=matches.length<=limit;retryCity.hidden=!failed;
+      retryCity.hidden=!failed;
       addCity.hidden=!!current||!input.value.trim();
-      hint.textContent=current?cityLabel(current):failed?'Справочник городов недоступен. Можно указать город вручную.':!ready?'Загружаем города…':q?'Совпадений: '+matches.length+'. Выбери вариант или укажи свой.':'Начни вводить название или открой список.';
+      hint.textContent=current?cityLabel(current):failed?'Справочник городов недоступен. Можно указать город вручную.':!ready?'Загружаем города…':q?'Совпадений: '+matches.length+'. Выбери вариант или укажи свой.':'Начни вводить название города.';
     }
     async function choose(c,force=false){
       if(!force && c?.[0]===current?.[0]){options();render();return;}
