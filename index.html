@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Спортивный друг</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#151817;color:white;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{max-width:500px;margin:auto;padding:20px 20px 100px}
+h1{font-size:27px;margin-bottom:5px}
+h2{font-size:20px}
+.accent{color:#c9fa66}
+p{color:#a6afa9;line-height:1.5}
+label{display:block;margin:20px 0 9px;font-weight:600}
+input,select{width:100%;padding:14px;background:#262c29;color:white;border:1px solid #414a44;border-radius:12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;border:0;cursor:pointer}
+.tile{background:#262c29;color:white;border-radius:14px;padding:15px 5px;font-size:12px;min-height:85px}
+.tile span{display:block;font-size:27px;margin-bottom:8px}
+.selected{background:#c9fa66!important;color:#151817!important}
+.days{display:flex;gap:5px}
+.day{flex:1;background:#262c29;color:white;border-radius:9px;padding:12px 0}
+.primary{width:100%;padding:16px;background:#c9fa66;color:#151817;border-radius:14px;font-weight:bold;margin-top:24px}
+.times{display:flex;gap:10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#202522;border-top:1px solid #414a44;padding:15px 5px calc(15px + env(safe-area-inset-bottom))}
+nav button{background:none;color:#a6afa9;font-size:12px}
+nav span{display:block;font-size:23px;margin-bottom:4px}
+.panel{display:none}
+.panel.active{display:block}
+.notice{background:#262c29;border-radius:14px;padding:15px;margin-top:18px}
+small{color:#a6afa9}
+</style>
+</head>
+<body>
+<main>
+<h1>Спортивный <span class="accent">друг.</span></h1>
+<p>Найди своих людей 💚</p>
+
+<section id="search" class="panel active">
+<h2>Найти напарника</h2>
+
+<label>Твой город</label>
+<input id="city" placeholder="Например, Сургут">
+
+<label>Выбери вид спорта</label>
+<div class="grid" id="sports"></div>
+
+<label>Место занятий</label>
+<input id="place" placeholder="Название зала, бассейна или парка">
+
+<label>Уровень подготовки напарника</label>
+<select id="level">
+<option>Любой</option>
+<option>Новичок</option>
+<option>Любитель</option>
+<option>Опытный</option>
+</select>
+
+<label>Кого ищешь?</label>
+<select id="gender">
+<option>Неважно</option>
+<option>Мужчину</option>
+<option>Женщину</option>
+</select>
+
+<label>Удобные дни</label>
+<div class="days" id="days"></div>
+
+<label>Время тренировок</label>
+<div class="times">
+<input type="time" id="from" value="18:00">
+<input type="time" id="to" value="20:00">
+</div>
+
+<button class="primary" onclick="findFriends()">Найти спортивного друга</button>
+<div id="result" class="notice" hidden></div>
+</section>
+
+<section id="profile" class="panel">
+<h2>Моя анкета</h2>
+<label>Имя</label>
+<input id="name" placeholder="Как тебя зовут?">
+<label>Возраст (18+)</label>
+<input id="age" type="number" min="18" max="100">
+<label>О себе</label>
+<input id="about" placeholder="Расскажи о своих тренировках">
+<button class="primary" onclick="saveProfile()">Сохранить анкету</button>
+<p id="saved"></p>
+</section>
+
+<section id="chats" class="panel">
+<h2>Сообщения</h2>
+<div class="notice">
+<p>Здесь будут твои спортивные друзья и переписки после подключения базы пользователей.</p>
+</div>
+</section>
+
+<p><small>Тестовая версия. Поиск реальных пользователей пока не подключён.</small></p>
+</main>
+
+<nav>
+<button onclick="openPage('search')"><span>🔍</span>Поиск</button>
+<button onclick="openPage('chats')"><span>💬</span>Сообщения</button>
+<button onclick="openPage('profile')"><span>👤</span>Профиль</button>
+</nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+
+const sports=[
+['🏋️','Тренажёрный зал'],
+['🏃','Бег'],
+['🎾','Теннис'],
+['🏓','Падел'],
+['🏊','Плавание'],
+['🚴','Велоспорт'],
+['🧘','Йога'],
+['🏐','Волейбол'],
+['⚽','Футбол'],
+['🎿','Лыжи'],
+['🚶','Ходьба'],
+['➕','Другое']
+];
+
+sports.forEach(([icon,name])=>{
+const b=document.createElement('button');
+b.className='tile';
+b.dataset.name=name;
+const s=document.createElement('span');
+s.textContent=icon;
+b.append(s,document.createTextNode(name));
+b.onclick=()=>b.classList.toggle('selected');
+document.getElementById('sports').append(b);
+});
+
+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(day=>{
+const b=document.createElement('button');
+b.className='day';
+b.textContent=day;
+b.onclick=()=>b.classList.toggle('selected');
+document.getElementById('days').append(b);
+});
+
+function openPage(id){
+document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+window.scrollTo(0,0);
+}
+
+function findFriends(){
+const city=document.getElementById('city').value.trim();
+const chosen=[...document.querySelectorAll('.tile.selected')].map(b=>b.dataset.name);
+const days=[...document.querySelectorAll('.day.selected')].map(b=>b.textContent);
+const from=document.getElementById('from').value;
+const to=document.getElementById('to').value;
+const result=document.getElementById('result');
+result.hidden=false;
+if(!city||!chosen.length||!days.length||!from||!to||from>=to){
+result.textContent='Укажи город, вид спорта, дни и корректное время.';
+return;
+}
+result.textContent='Параметры поиска: '+city+' · '+chosen.join(', ')+' · '+days.join(', ')+' · '+from+'–'+to+'. Реальный поиск станет доступен после подключения базы данных.';
+}
+
+function saveProfile(){
+const name=document.getElementById('name').value.trim();
+const age=Number(document.getElementById('age').value);
+document.getElementById('saved').textContent=
+name&&age>=18&&age<=100?
+'Анкета заполнена. Это демоверсия, данные не отправляются.':
+'Укажи имя и возраст от 18 до 100 лет.';
+}
+</script>
+</body>
+</html>
