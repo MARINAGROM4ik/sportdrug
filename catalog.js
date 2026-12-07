@@ -56,6 +56,10 @@
       if(!stored)hint.textContent='Место доступно до закрытия страницы.';
     });
     input.maxLength=160;
+    const suggestions=el('datalist');
+    suggestions.id=inputId+'Suggestions';
+    input.setAttribute('list',suggestions.id);
+    input.after(suggestions);
     const retryCity=button('Повторить загрузку городов',()=>loadCities());
     cityTools.append(moreCity,addCity,retryCity);picker.after(cityTools,hint);
     root.className='box';root.append(el('strong','Места занятий'));
@@ -91,6 +95,7 @@
       const matches=cities.filter(c=>!q || norm(c[1]).startsWith(q) || norm(cityLabel(c)).startsWith(q));
       const first=matches.slice(0,limit);
       if(current&&!first.some(c=>c[0]===current[0]))first.unshift(current);
+      suggestions.replaceChildren(...matches.slice(0,30).map(c=>new Option(cityLabel(c),cityLabel(c))));
       picker.replaceChildren(new Option(matches.length?'Выбери город и регион':'Нет совпадений',''));
       first.forEach(c=>picker.add(new Option(cityLabel(c),c[0])));
       picker.value=current?.[0] || '';
@@ -142,7 +147,7 @@
     input.oninput=()=>{limit=60;choose(null);};
     input.onchange=()=>{
       if(current)return;
-      const matches=cities.filter(c=>norm(c[1])===norm(input.value));
+      const matches=cities.filter(c=>norm(c[1])===norm(input.value)||norm(cityLabel(c))===norm(input.value));
       if(matches.length===1)choose(matches[0]);
     };
     picker.onchange=()=>{const c=cities.find(c=>c[0]===picker.value);if(c)choose(c);};
