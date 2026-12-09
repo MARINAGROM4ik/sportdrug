@@ -156,7 +156,7 @@
     return {options,render,selection:()=>[...chosen.values()],city:()=>current};
   }
   const filter=makeView('search','city','cityPicker'),profile=makeView('profile','profileCity','profileCityPicker');
-  views.push(filter,profile);
+  views.push(filter,profile); window.sportdrugCatalog={search:filter,profile};
   for(const [id,out,view] of [['find','result',filter],['save','saved',profile]]){
     const original=byId(id).onclick;
     byId(id).onclick=e=>{
